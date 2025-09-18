@@ -23,7 +23,7 @@ BATTERY_VOLTAGES = [12, 12.8, 22.8, 24, 25.6, 36, 48, 51.2, 60, 72, 96, 102.4]
 # Battery types
 BATTERY_TYPES = ["LiFePO4", "Lead-Acid", "Gel"]
 
-# Product catalog from the image
+# Product catalog from the image (updated with Dyness battery)
 PRODUCT_CATALOG = {
     "Trinasolar": [
         {"Type": "N-Type i-TOPCon Bifacial Dual Glass", "Model": "TSM-NEG21C.20", "Watt": "710W", "Wholesale": "420,000", "Retail": "440,000", "Warranty": "12 Years"},
@@ -36,7 +36,7 @@ PRODUCT_CATALOG = {
         {"Type": "Three Phase", "Model": "S6-EH3P12K02-NV-YD-L", "Capacity": "12 KW", "Wholesale": "6,450,000", "Retail": "6,850,000", "Warranty": "5 Years"},
         {"Type": "Three Phase", "Model": "S6-EH3P15K02-NV-YD-L", "Capacity": "15 KW", "Wholesale": "7,300,000", "Retail": "7,700,000", "Warranty": "5 Years"}
     ],
-    "DVNESS": [
+    "Dyness": [  # Changed from DVNESS to Dyness
         {"Type": "Low Voltage Battery", "Model": "POWER BRICK", "Capacity": "51.2V, 280Ah", "Wholesale": "7,190,000", "Retail": "7,490,000", "Warranty": "5+5 Years"}
     ]
 }
@@ -88,7 +88,7 @@ def calculate_with_specific_products(total_w, hours):
     panel_wattage = 710
     solar_w, num_panels = calculate_solar_panels(daily_wh, panel_wattage)
     
-    # Use DVNESS battery (51.2V, 280Ah)
+    # Use Dyness battery (51.2V, 280Ah)
     battery_voltage = 51.2
     battery_capacity_ah = 280
     battery_wh = battery_voltage * battery_capacity_ah
@@ -114,6 +114,12 @@ def calculate_with_specific_products(total_w, hours):
     # Calculate charge controller
     controller_type, controller_amps = calculate_charge_controller(solar_w, battery_voltage)
     
+    # Calculate total cost (only retail prices)
+    panel_cost = num_panels * int(PRODUCT_CATALOG["Trinasolar"][0]["Retail"].replace(",", ""))
+    battery_cost = batteries_needed * int(PRODUCT_CATALOG["Dyness"][0]["Retail"].replace(",", ""))
+    inverter_cost = int(suitable_inverter["Retail"].replace(",", ""))
+    total_cost = panel_cost + battery_cost + inverter_cost
+    
     return {
         "daily_wh": daily_wh,
         "panel_wattage": panel_wattage,
@@ -124,7 +130,11 @@ def calculate_with_specific_products(total_w, hours):
         "inverter_w": inverter_w,
         "suitable_inverter": suitable_inverter,
         "controller_type": controller_type,
-        "controller_amps": controller_amps
+        "controller_amps": controller_amps,
+        "panel_cost": panel_cost,
+        "battery_cost": battery_cost,
+        "inverter_cost": inverter_cost,
+        "total_cost": total_cost
     }
 
 @bot.message_handler(commands=['start'])
@@ -214,7 +224,7 @@ def handle_wattage_knowledge(message):
 - လေအေးပေးစက် (1.5 HP): 1119W
 - လေအေးပေးစက် (2 HP): 1492W
 - ကြိတ်စက်: 300-500W
-- အဝတ်လျှော်စက်: 500-1000W
+- အဝတ်�လျှော်စက်: 500-1000W
 - အဝတ်ခြောက်စက်: 1000-1500W
 
 🏢 *ရုံးသုံးပစ္စည်းများ:*
@@ -256,7 +266,7 @@ def handle_wattage_knowledge(message):
 - စက်ကိရိယာ (2000W) = 1 × 2000W = 2000W
 - စုစုပေါင်း = 1500W + 1000W + 2000W = 4500W
 
-🔌 *ကျေးဇူးပြု၍ စုစုပေါင်းဝပ်အား (W) ထည့်ပါ*\n\nဥပမာ: 1500
+🔌 *ကျေးဇူးပြု၍ စုစုပေါင်း�ဝပ်အား (W) ထည့်ပါ*\n\nဥပမာ: 1500
             """
             msg = bot.reply_to(message, wattage_guide, parse_mode='Markdown', reply_markup=types.ReplyKeyboardRemove())
             bot.register_next_step_handler(msg, ask_usage_hours)
@@ -336,30 +346,32 @@ def process_product_selection(message):
 
 ☀️ *ဆိုလာပြား (Trinasolar):*
    - {result['num_panels']} ချပ် × {PRODUCT_CATALOG['Trinasolar'][0]['Model']} ({PRODUCT_CATALOG['Trinasolar'][0]['Watt']})
-   - စျေးနှုန်း: {PRODUCT_CATALOG['Trinasolar'][0]['Wholesale']} ဝယ်ယူ/ {PRODUCT_CATALOG['Trinasolar'][0]['Retail']} ရောင်းချ
+   - စျေးနှုန်း: {result['panel_cost']:,} ကျပ်
    - အမျိုးအစား: {PRODUCT_CATALOG['Trinasolar'][0]['Type']}
    - အာမခံ: {PRODUCT_CATALOG['Trinasolar'][0]['Warranty']}
 
-🔋 *ဘက်ထရီ (DVNESS):*
-   - {result['batteries_needed']} လုံး × {PRODUCT_CATALOG['DVNESS'][0]['Model']} ({PRODUCT_CATALOG['DVNESS'][0]['Capacity']})
-   - စျေးနှုန်း: {PRODUCT_CATALOG['DVNESS'][0]['Wholesale']} ဝယ်ယူ/ {PRODUCT_CATALOG['DVNESS'][0]['Retail']} ရောင်းချ
-   - အမျိုးအစား: {PRODUCT_CATALOG['DVNESS'][0]['Type']}
-   - အာမခံ: {PRODUCT_CATALOG['DVNESS'][0]['Warranty']}
+🔋 *ဘက်ထရီ (Dyness):*
+   - {result['batteries_needed']} လုံး × {PRODUCT_CATALOG['Dyness'][0]['Model']} ({PRODUCT_CATALOG['Dyness'][0]['Capacity']})
+   - စျေးနှုန်း: {result['battery_cost']:,} ကျပ်
+   - အမျိုးအစား: {PRODUCT_CATALOG['Dyness'][0]['Type']}
+   - အာမခံ: {PRODUCT_CATALOG['Dyness'][0]['Warranty']}
 
 ⚡ *အင်ဗာတာ (Solis):*
    - 1 လုံး × {result['suitable_inverter']['Model']} ({result['suitable_inverter']['Capacity']})
-   - စျေးနှုန်း: {result['suitable_inverter']['Wholesale']} ဝယ်ယူ/ {result['suitable_inverter']['Retail']} ရောင်းချ
+   - စျေးနှုန်း: {result['inverter_cost']:,} ကျပ်
    - အမျိုးအစား: {result['suitable_inverter']['Type']}
    - အာမခံ: {result['suitable_inverter']['Warranty']}
 
 🎛️ *Charger Controller:*
    - {result['controller_type']} {result['controller_amps']:.1f}A အရွယ်အစား
 
+💰 *စုစုပေါင်းကုန်ကျစရိတ်:* {result['total_cost']:,} ကျပ်
+
 💡 *အထူးအကြံပြုချက်များ:*
    - *LiFePO4 ဘက်ထရီများသည် သက်တမ်းရှည်ပြီး စိတ်ချရမှုရှိသည်*
    - *80% Depth of Discharge အထိ အသုံးပြုနိုင်ပါသည်*
    - *ဆိုလာပြားများကို နေရောင်ကောင်းစွာရသော နေရာတွင် တပ်ဆင်ပါ*
-   - *အင်ဗာတာကို လေဝင်လေထွက်ကောင်းသော နေရာတွင် ထားရှိပါ*
+   - *အင်ဗာတာကို လေဝင်�လေထွက်ကောင်းသော နေရာတွင် ထားရှိပါ*
 
 📞 *အသေးစိတ်သိရှိလိုပါက ဆက်သွယ်ရန်: Hsu Cho Solar*
             """
@@ -434,7 +446,7 @@ def process_battery_voltage(message):
         battery_voltage = float(voltage_text.replace("V", ""))
         
         if battery_voltage not in BATTERY_VOLTAGES:
-            bot.reply_to(message, "❌ ကျေးဇူးပြု၍ ပေးထားသော option များထဲကရွေးချယ်ပါ", reply_markup=types.ReplyKeyboardRemove())
+            bot.reply_to(message, "❌ ကျေးဇူးပြု၍ ပေးထားသော option များထဲကရွေးချ�်ပါ", reply_markup=types.ReplyKeyboardRemove())
             return
         
         total_w = user_data[chat_id]['total_w']
@@ -488,7 +500,7 @@ def process_battery_voltage(message):
 """
         else:
             result += """
-   - *Lead-Acid ဘက်ထရီများသည် စျေးနှုန်းချိုသာပြီး ရေပြန်ဖြည့်ရန် လိုအပ်ပါသည်*
+   - *Lead-Acid ဘက်ထရီများသည် စျေးနှုန်းချိုသာပြီး ရေပြန်ဖြည့်�ရန် လိုအပ်ပါသည်*
    - *50% Depth of Discharge အထိ အသုံးပြုနိုင်ပါသည်*
 """
         
